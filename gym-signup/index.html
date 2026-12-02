@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הצטרפות למועדון – מצא את המחיר שלך</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#14213d;--muted:#5b6b86;--line:#dbe3ef;--brand:#0f766e;--brand-d:#0b5a54;--brand-l:#e3f4f2;--hot:#e5484d;--r:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1522;--card:#17202f;--ink:#eef2f9;--muted:#9fb0c9;--line:#2a374d;--brand:#2dd4bf;--brand-d:#5eead4;--brand-l:#10322f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 0 14px}
+header b{font-size:18px}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;background:var(--brand);width:0;transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+.opts{display:grid;gap:10px}
+.opt{display:block;width:100%;text-align:right;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;min-height:56px}
+.opt:hover,.opt:focus-visible{border-color:var(--brand);outline:none}
+.opt b{display:block;font-size:17px}
+.opt small{color:var(--muted);font-size:14px}
+.opt .p{float:left;font-weight:700;color:var(--brand)}
+input[type=text],input[type=tel],input[type=search],select{width:100%;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+input:focus,select:focus{border-color:var(--brand);outline:none}
+.list{max-height:46vh;overflow:auto;display:grid;gap:8px}
+.back{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:8px 0;margin-top:8px}
+.price{font-size:48px;font-weight:800;color:var(--brand);line-height:1}
+.price small{font-size:18px;font-weight:600;color:var(--muted)}
+.was{color:var(--muted);text-decoration:line-through;margin-inline-start:8px;font-size:18px}
+.badge{display:inline-block;background:var(--brand-l);color:var(--brand-d);border-radius:99px;padding:3px 12px;font-size:14px;font-weight:600;margin:8px 6px 0 0}
+.badge.hot{background:#fde8e8;color:#b42318}
+table{width:100%;border-collapse:collapse;margin:14px 0}
+td{padding:8px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:left;font-weight:600}
+tr.tot td{border-bottom:0;font-size:18px;font-weight:800}
+.note{font-size:14px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0}
+.btn{display:block;width:100%;font:inherit;font-weight:700;font-size:17px;background:var(--brand);color:#fff;border:0;border-radius:14px;padding:15px;cursor:pointer;margin-top:12px}
+@media (prefers-color-scheme:dark){.btn{color:#04201d}}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.alts{margin-top:18px}.alts h2{font-size:16px;margin:0 0 8px}
+.chk{display:flex;gap:8px;font-size:14px;color:var(--muted);align-items:flex-start;margin:6px 0}
+.chk input{margin-top:4px}
+.err{color:#b42318;font-size:14px;min-height:18px;margin:0}
+.ok{text-align:center;padding:12px 0}.ok .big{font-size:56px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><b>🏋️ הצטרפות למועדון</b><span id="stepTxt" class="sub" style="margin:0"></span></header>
+<div class="bar"><i id="prog"></i></div>
+<main id="app" class="card" aria-live="polite"></main>
+</div>
+<script>
+/* ===== הגדרות ===== */
+const CONFIG={
+  campaignActive:true,         // קמפיין סוף שנה (עמודת "אחמ מקומי מוזל סופשנה")
+  leadEndpoint:"",             // כתובת לקבלת לידים (POST JSON). ריק = לא נשלח לשום מקום
+  currency:"₪"
+};
+/* ===== נתונים (מופק מקובץ המחירון – ינואר 2026) ===== */
+const DATA={
+ "clubs": [
+  {
+   "name": "פתח תקווה",
+   "std": {
+    "reg": 199,
+    "list": 292,
+    "annLoy": null,
+    "annual": 209,
+    "loyMonthly": 292,
+    "monthly": 209,
+    "multi": 529,
+    "campaign": 199
+   },
+   "specials": [
+    {
+     "profile": "youth",
+     "price": 172,
+     "note": "מסלול נוער – התחייבות ל-3 חודשים, הגבלת שעות"
+    }
+   ]
+  },
+  {
+   "name": "שבעת הכוכבים",
+   "std": {
+    "reg": 199,
+    "list": 292,
+    "annLoy": 262,
+    "annual": 229,
+    "loyMonthly": 292,
+    "monthly": 229,
+    "multi": 529,
+    "campaign": 229
+   }
+  },
+  {
+   "name": "גו אקטיב ראשון לציון",
+   "std": {
+    "reg": 199,
+    "list": 322,
+    "annLoy": 272,
+    "annual": 250,
+    "loyMonthly": null,
+    "monthly": null,
+    "multi": 529,
+    "campaign": 249
+   },
+   "specials": [
+    {
+     "profile": "student",
+     "price": 219,
+     "note": "מסלול סטודנט מקומי"
+    }
+   ]
+  },
+  {
+   "name": "דיזינגוף",
+   "std": {
+    "reg": 199,
+    "list": 292,
+    "annLoy": 262,
+    "annual": 239,
+    "loyMonthly": 292,
+    "monthly": 249,
+    "multi": 529,
+    "campaign": 229
+   },
+   "multiTA": 329
+  },
+  {
+   "name": "דיזינגוף – חדר כושר + בריכה",
+   "std": {
+    "reg": null,
+    "list": null,
+    "annLoy": null,
+    "annual": null,
+    "loyMonthly": null,
+    "monthly": null,
+    "multi": 529,
+    "campaign": null
+   }
+  },
+  {
+   "name": "קיסריה",
+   "std": {
+    "reg": 299,
+    "list": 349,
+    "annLoy": 312,
+    "annual": 329,
+    "loyMonthly": 383,
+    "monthly": 289,
+    "multi": 529,
+    "campaign": 289
+   },
+   "specials": [
+    {
+     "profile": "family",
+     "price": 630,
+     "note": "מסלול משפחתי"
+    },
+    {
+     "profile": "soldier",
+     "price": 255,
+     "note": "חייל מקומי – ללא הגבלת שעות"
+    }
+   ]
+  },
+  {
+   "name": "הוד השרון",
+   "std": {
+    "reg": 299,
+    "list": 433,
+    "annLoy": null,
+    "annual": 359,
+    "loyMonthly": null,
+    "monthly": null,
+    "multi": 529,
+    "campaign": 349
+   },
+   "stepDown": {
+    "first": 389,
+    "after": 349,
+    "months": 3
+   }
+  },
+  {
+   "name": "הרצליה",
+   "std": {
+    "reg": 299,
+    "list": 433,
+    "annLoy": 393,
+    "annual": 379,
+    "loyMonthly": 423,
+    "monthly": null,
+    "multi": 529,
+    "campaign": 349
+   }
+  },
+  {
+   "name": "רחובות",
+   "std": {
+    "reg": 299,
+    "list": 433,
+    "annLoy": 393,
+    "annual": 349,
+    "loyMonthly": 423,
+    "monthly": 359,
+    "multi": 529,
+    "campaign": 339
+   },
+   "specials": [
+    {
+     "profile": "soldier",
+     "price": 302,
+     "note": "חייל – ללא הגבלת שעות"
+    }
+   ]
+  },
+  {
+   "name": "גבעתיים",
+   "std": {
+    "reg": 299,
+    "list": 433,
+    "annLoy": 393,
+    "annual": 329,
+    "loyMonthly": 423,
+    "monthly": 349,
+    "multi": 529,
+    "campaign": 309
+   }
+  },
+  {
+   "name": "ראש העין – מועדון נוסף",
+   "std": {
+    "reg": null,
+    "list": 455,
+    "annLoy": 339,
+    "annual": null,
+    "loyMonthly": null,
+    "monthly": null,
+    "multi": 529,
+    "campaign": null
+   }
+  },
+  {
+   "name": "בורסה",
+   "std": {
+    "reg": 299,
+    "list": 433,
+    "annLoy": 393,
+    "annual": 389,
+    "loyMonthly": 423,
+    "monthly": 369,
+    "multi": 529,
+    "campaign": 339
+   }
+  },
+  {
+   "name": "עזריאלי",
+   "std": {
+    "reg": 299,
+    "list": 433,
+    "annLoy": 373,
+    "annual": 329,
+    "loyMonthly": 423,
+    "monthly": 359,
+    "multi": 529,
+    "campaign": 319
+   },
+   "specials": [
+    {
+     "profile": "worker",
+     "price": 322,
+     "note": "עובד מתחם. בהתחייבות שנתית דמי ההרשמה 199 ₪"
+    }
+   ],
+   "multiTA": 329
+  },
+  {
+   "name": "מבשרת פמילי",
+   "std": {
+    "reg": 199,
+    "list": 312,
+    "annLoy": null,
+    "annual": 249,
+    "loyMonthly": 342,
+    "monthly": 269,
+    "multi": 529,
+    "campaign": 259
+   },
+   "specials": [
+    {
+     "profile": "senior",
+     "price": 319,
+     "reg": 149,
+     "note": "אזרח ותיק – יום מלא, דמי הרשמה 149 ₪"
+    }
+   ],
+   "combo": 289
+  },
+  {
+   "name": "לוד אביבים",
+   "std": {
+    "reg": 299,
+    "list": 393,
+    "annLoy": null,
+    "annual": 305,
+    "loyMonthly": 389,
+    "monthly": 329,
+    "multi": 529,
+    "campaign": 292
+   },
+   "specials": [
+    {
+     "profile": "senior",
+     "price": 272,
+     "note": "פנסיונר – שנתי מקומי"
+    }
+   ]
+  },
+  {
+   "name": "חדרה",
+   "std": {
+    "reg": 299,
+    "list": 397,
+    "annLoy": 339,
+    "annual": null,
+    "loyMonthly": 397,
+    "monthly": 409,
+    "multi": 529,
+    "campaign": 379
+   },
+   "resident": {
+    "reg": 299,
+    "list": 359,
+    "annLoy": 339,
+    "annual": null,
+    "loyMonthly": 359,
+    "monthly": 409,
+    "multi": 529,
+    "campaign": 379
+   },
+   "specials": [
+    {
+     "profile": "soldier",
+     "price": 319,
+     "scope": "multi",
+     "note": "מולטי חיילים"
+    }
+   ]
+  },
+  {
+   "name": "חיפה אנרג'י",
+   "std": {
+    "reg": 199,
+    "list": 292,
+    "annLoy": 269,
+    "annual": 249,
+    "loyMonthly": 292,
+    "monthly": 229,
+    "multi": 529,
+    "campaign": 199
+   }
+  },
+  {
+   "name": "נתניה",
+   "std": {
+    "reg": 199,
+    "list": 292,
+    "annLoy": 269,
+    "annual": 259,
+    "loyMonthly": 292,
+    "monthly": 259,
+    "multi": 529,
+    "campaign": 219
+   }
+  },
+  {
+   "name": "קריון",
+   "std": {
+    "reg": 199,
+    "list": 292,
+    "annLoy": 269,
+    "annual": 229,
+    "loyMonthly": 292,
+    "monthly": 229,
+    "multi": 529,
+    "campaign": 199
+   }
+  },
+  {
+   "name": "מבשרת אנרג'י",
+   "std": {
+    "reg": 199,
+    "list": 322,
+    "annLoy": 269,
+    "annual": 279,
+    "loyMonthly": 322,
+    "monthly": 279,
+    "multi": 529,
+    "campaign": 259
+   },
+   "combo": 289
+  },
+  {
+   "name": "חיפה גרנד",
+   "std": {
+    "reg": 299,
+    "list": 433,
+    "annLoy": 399,
+    "annual": 383,
+    "loyMonthly": 433,
+    "monthly": 379,
+    "multi": 529,
+    "campaign": 349
+   }
+  },
+  {
+   "name": "רעננה",
+   "std": {
+    "reg": 299,
+    "list": 433,
+    "annLoy": 399,
+    "annual": 389,
+    "loyMonthly": 433,
+    "monthly": 379,
+    "multi": 529,
+    "campaign": 349
+   }
+  },
+  {
+   "name": "מודיעין",
+   "std": {
+    "reg": 299,
+    "list": 393,
+    "annLoy": 339,
+    "annual": 349,
+    "loyMonthly": 393,
+    "monthly": 325,
+    "multi": 529,
+    "campaign": 299
+   }
+  },
+  {
+   "name": "ראש העין",
+   "std": {
+    "reg": 299,
+    "list": 393,
+    "annLoy": 339,
+    "annual": 349,
+    "loyMonthly": 393,
+    "monthly": 339,
+    "multi": 529,
+    "campaign": 319
+   },
+   "resident": {
+    "reg": 299,
+    "list": 393,
+    "annLoy": 342,
+    "annual": null,
+    "loyMonthly": 393,
+    "monthly": 349,
+    "multi": 529,
+    "campaign": 319
+   }
+  },
+  {
+   "name": "גבעת שמואל",
+   "std": {
+    "reg": 299,
+    "list": 393,
+    "annLoy": 339,
+    "annual": 349,
+    "loyMonthly": 393,
+    "monthly": 339,
+    "multi": 529,
+    "campaign": 309
+   }
+  },
+  {
+   "name": "באר שבע",
+   "std": {
+    "reg": 199,
+    "list": 352,
+    "annLoy": 319,
+    "annual": 289,
+    "loyMonthly": 352,
+    "monthly": 319,
+    "multi": 529,
+    "campaign": 289
+   },
+   "resident": {
+    "reg": 199,
+    "list": 292,
+    "annLoy": 269,
+    "annual": 239,
+    "loyMonthly": 292,
+    "monthly": 269,
+    "multi": 529,
+    "campaign": 239
+   }
+  },
+  {
+   "name": "חיפמילי",
+   "std": {
+    "reg": 299,
+    "list": 302,
+    "annLoy": 282,
+    "annual": 262,
+    "loyMonthly": 302,
+    "monthly": 282,
+    "multi": 529,
+    "campaign": 252
+   }
+  },
+  {
+   "name": "הולמס פלייס פרימיום ראשון לציון",
+   "std": {
+    "reg": 199,
+    "list": 330,
+    "annLoy": 269,
+    "annual": 265,
+    "loyMonthly": 330,
+    "monthly": 299,
+    "multi": 529,
+    "campaign": 419
+   }
+  },
+  {
+   "name": "מיקדו סנטר",
+   "std": {
+    "reg": 399,
+    "list": 319,
+    "annLoy": null,
+    "annual": null,
+    "loyMonthly": 319,
+    "monthly": 349,
+    "multi": 529,
+    "campaign": 329
+   },
+   "multiTA": 329
+  },
+  {
+   "name": "נס ציונה",
+   "std": {
+    "reg": 299,
+    "list": 343,
+    "annLoy": 315,
+    "annual": 289,
+    "loyMonthly": 343,
+    "monthly": 303,
+    "multi": 529,
+    "campaign": 279
+   }
+  },
+  {
+   "name": "קרית אונו",
+   "std": {
+    "reg": 299,
+    "list": 393,
+    "annLoy": 339,
+    "annual": 363,
+    "loyMonthly": 393,
+    "monthly": 363,
+    "multi": 529,
+    "campaign": 319
+   },
+   "resident": {
+    "reg": 299,
+    "list": 328,
+    "annLoy": null,
+    "annual": null,
+    "loyMonthly": 328,
+    "monthly": 363,
+    "multi": 529,
+    "campaign": 319
+   }
+  },
+  {
+   "name": "כפר סבא",
+   "std": {
+    "reg": 299,
+    "list": 403,
+    "annLoy": 339,
+    "annual": 359,
+    "loyMonthly": 403,
+    "monthly": 369,
+    "multi": 529,
+    "campaign": 339
+   },
+   "resident": {
+    "reg": 299,
+    "list": 403,
+    "annLoy": 359,
+    "annual": null,
+    "loyMonthly": 403,
+    "monthly": 369,
+    "multi": 529,
+    "campaign": 339
+   }
+  },
+  {
+   "name": "אשדוד",
+   "std": {
+    "reg": 299,
+    "list": 393,
+    "annLoy": 339,
+    "annual": 359,
+    "loyMonthly": 393,
+    "monthly": 379,
+    "multi": 529,
+    "campaign": 349
+   },
+   "resident": {
+    "reg": 299,
+    "list": 393,
+    "annLoy": 359,
+    "annual": null,
+    "loyMonthly": 393,
+    "monthly": 379,
+    "multi": 529,
+    "campaign": 349
+   }
+  },
+  {
+   "name": "באר יעקב",
+   "std": {
+    "reg": 299,
+    "list": 399,
+    "annLoy": 339,
+    "annual": 338,
+    "loyMonthly": 399,
+    "monthly": null,
+    "multi": 529,
+    "campaign": null
+   }
+  }
+ ],
+ "orgs": [
+  "חייל בסדיר",
+  "הייטקזון (מצר/עובדי רפאל)",
+  "ארגון המורים",
+  "ארגון המורים - השתלמויות",
+  "מגה לאן - לאן -אזרחים עובדי צה\"ל (עול\"מ)",
+  "קרנות השוטרים",
+  "בזק",
+  "חברת חשמל (צרכנות מרחב דרום)",
+  "הסתדרות המורים (אשמורת)",
+  "ארגון הידיד - \"חבר\"",
+  "בהצדעה חצי שנתי",
+  "ביחד בשבילך חצי שנתי (כולל מועדון שווה)",
+  "בנק הפועלים",
+  "ישראכרט (עובדי ישראכרט)",
+  "מועדון טוב",
+  "מועדון שלך",
+  "תעשייה אווירית",
+  "אינטל",
+  "עמיתים",
+  "APPLE(אפל)"
+ ]
+};
+
+const PROFILES={regular:["👤","מצטרף/ת רגיל","ללא הטבה מיוחדת"],youth:["🧒","נוער",""],student:["🎓","סטודנט/ית",""],
+ soldier:["🪖","חייל/ת",""],senior:["🧓","אזרח ותיק / פנסיונר",""],family:["👨‍👩‍👧","משפחה",""],worker:["🏢","עובד/ת מתחם",""],
+ org:["🤝","חבר/ה בארגון או מועדון צרכנות","בזק, אינטל, ארגון המורים ועוד"]};
+const $=s=>document.querySelector(s), app=$("#app");
+const fmt=n=>CONFIG.currency+Number(n).toLocaleString("he-IL");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let S,hist;
+function reset(){S={};hist=[];go("club")}
+function go(step){hist.push(step);S.step=step;render()}
+function back(){hist.pop();S.step=hist[hist.length-1];render()}
+const club=()=>DATA.clubs.find(c=>c.name===S.club);
+const row=()=>{const c=club();return S.resident&&c.resident?c.resident:c.std};
+
+/* ===== חישוב מסלולים ===== */
+function monthlyPlan(r,c){
+  const base=r.monthly??r.loyMonthly??r.list; if(base==null)return null;
+  let price=base,camp=false;
+  if(CONFIG.campaignActive&&r.campaign!=null&&r.campaign<price){price=r.campaign;camp=true}
+  const p={key:"monthly",label:"מנוי חודשי מתחדש",sub:"ללא התחייבות שנתית",price,list:r.list,camp};
+  if(c.stepDown&&camp){p.intro={price:c.stepDown.first,months:c.stepDown.months};p.price=c.stepDown.after}
+  return p;
+}
+function annualPlans(r){
+  const out=[];
+  const main=r.annual??r.annLoy;
+  if(main!=null)out.push({key:"annual",label:"מנוי שנתי",sub:"התחייבות ל-12 חודשים – המחיר הזול ביותר",price:main,list:r.list,annual:true});
+  if(r.annual!=null&&r.annLoy!=null&&r.annLoy!==r.annual)
+    out.push({key:"annualLoy",label:"שנתי + תוכנית נאמנות ואייקון",sub:"התחייבות לשנה עם הטבות נאמנות",price:r.annLoy,list:r.list,annual:true});
+  return out;
+}
+function plansFor(access,commit){
+  const c=club(),r=row(),out=[];
+  if(access==="multi"){
+    if(r.multi!=null)out.push({key:"multi",label:"מולטי – כל המועדונים",sub:"אימונים בכל המועדונים",price:r.multi,list:null});
+    if(c.multiTA)out.push({key:"multiTA",label:"מולטי תל אביב",sub:"עזריאלי, מיקדו ודיזינגוף",price:c.multiTA,list:null});
+    return out;
+  }
+  if(commit==="annual")out.push(...annualPlans(r));
+  else{const m=monthlyPlan(r,c);if(m)out.push(m);
+       if(c.combo)out.push({key:"combo",label:"משולב פמילי + אנרג'י מבשרת",sub:"שני המועדונים במבשרת",price:c.combo,list:null})}
+  return out;
+}
+const hasAnnual=()=>annualPlans(row()).length>0;
+const hasMonthly=()=>!!monthlyPlan(row(),club());
+const hasMulti=()=>row().multi!=null||!!club().multiTA;
+
+/* ===== מסכים ===== */
+function head(t,s){return `<h1>${t}</h1><p class="sub">${s||""}</p>`}
+function backBtn(){return hist.length>1?`<button class="back" onclick="back()">→ חזרה</button>`:""}
+function setProg(n,t){$("#prog").style.width=(n/t*100)+"%";$("#stepTxt").textContent=n<t?`שלב ${n} מתוך ${t}`:""}
+
+function render(){
+  const f={club:vClub,resident:vResident,profile:vProfile,org:vOrg,access:vAccess,commit:vCommit,result:vResult}[S.step];
+  f(); window.scrollTo({top:0});
+}
+function vClub(){
+  setProg(1,5);
+  app.innerHTML=head("איזה מועדון מתאים לך?","התחל לכתוב עיר או שם מועדון")+
+   `<input type="search" id="q" placeholder="חיפוש מועדון…" autocomplete="off"><div class="list" id="lst"></div>`;
+  const draw=()=>{const q=$("#q").value.trim();
+    $("#lst").innerHTML=DATA.clubs.filter(c=>c.name.includes(q)).map(c=>`<button class="opt" data-n="${esc(c.name)}"><b>${esc(c.name)}</b></button>`).join("")||`<p class="sub">לא נמצא מועדון בשם הזה</p>`};
+  $("#q").oninput=draw;draw();
+  $("#lst").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    S={club:b.dataset.n};hist=["club"];
+    go(club().resident?"resident":"profile")};
+}
+function vResident(){
+  setProg(2,5);
+  const city=S.club.split(" ")[0];
+  app.innerHTML=head(`האם את/ה תושב/ת ${esc(city)}?`,"לתושבים יש מחיר נפרד")+
+   `<div class="opts"><button class="opt" data-v="1"><b>כן, אני תושב/ת</b></button><button class="opt" data-v="0"><b>לא</b></button></div>`+backBtn();
+  app.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.resident=b.dataset.v==="1";go("profile")};
+}
+function vProfile(){
+  setProg(2+(club().resident?1:0),5);
+  const keys=["regular",...(club().specials||[]).map(s=>s.profile),"org"];
+  app.innerHTML=head("מי מצטרף?","יש מסלולים מוזלים לחלק מהקהלים")+
+   `<div class="opts">`+keys.map(k=>{const p=PROFILES[k],sp=(club().specials||[]).find(s=>s.profile===k);
+     return `<button class="opt" data-k="${k}"><b>${p[0]} ${p[1]}</b><small>${sp?"מחיר מיוחד – "+fmt(sp.price)+" לחודש":p[2]}</small></button>`}).join("")+`</div>`+backBtn();
+  app.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    const k=b.dataset.k;S.profile=k;S.org=null;S.special=(club().specials||[]).find(s=>s.profile===k)||null;
+    if(k==="org")return go("org");
+    if(S.special)return go("result");
+    nextAfterProfile()};
+}
+function vOrg(){
+  setProg(3,5);
+  app.innerHTML=head("באיזה ארגון או מועדון את/ה חבר/ה?","נאמת את הזכאות ונעדכן במחיר הסופי")+
+   `<select id="o"><option value="">בחר/י…</option>${DATA.orgs.map(o=>`<option>${esc(o)}</option>`).join("")}</select>
+    <button class="btn" id="go" disabled>המשך</button>`+backBtn();
+  $("#o").onchange=()=>$("#go").disabled=!$("#o").value;
+  $("#go").onclick=()=>{S.org=$("#o").value;nextAfterProfile()};
+}
+function nextAfterProfile(){
+  if(hasMulti()&&(hasMonthly()||hasAnnual()))go("access");
+  else{S.access=hasMulti()?"multi":"local";nextAfterAccess()}
+}
+function vAccess(){
+  setProg(3,5);
+  const r=row(),m=plansFor("multi")[0];
+  const loc=monthlyPlan(r,club()),ann=annualPlans(r)[0];
+  const from=Math.min(...[loc&&loc.price,ann&&ann.price].filter(Boolean));
+  app.innerHTML=head("איפה תרצה להתאמן?","")+`<div class="opts">
+   <button class="opt" data-a="local"><span class="p">מ-${fmt(from)}</span><b>📍 רק במועדון הזה</b><small>${esc(S.club)}</small></button>
+   <button class="opt" data-a="multi"><span class="p">${fmt(m.price)}</span><b>🌍 בכל המועדונים (מולטי)</b><small>גמישות מלאה, אימונים בכל הרשת</small></button></div>`+backBtn();
+  app.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.access=b.dataset.a;nextAfterAccess()};
+}
+function nextAfterAccess(){
+  if(S.access==="multi")return go("result");
+  const a=annualPlans(row())[0],m=monthlyPlan(row(),club());
+  if(a&&m&&a.price<m.price)return go("commit");   // שואלים רק אם השנתי באמת זול יותר
+  S.commit=m?"monthly":"annual";go("result");
+}
+function vCommit(){
+  setProg(4,5);
+  const r=row(),m=monthlyPlan(r,club()),a=annualPlans(r)[0];
+  const save=Math.max(0,(m.price-a.price)*12);
+  app.innerHTML=head("איך נוח לך לשלם?","")+`<div class="opts">
+   <button class="opt" data-c="annual"><span class="p">${fmt(a.price)}/חודש</span><b>📅 התחייבות לשנה</b><small>${save?`חוסך ${fmt(save)} בשנה לעומת חודשי`:"המחיר הזול ביותר"}</small></button>
+   <button class="opt" data-c="monthly"><span class="p">${fmt(m.price)}/חודש</span><b>🔄 חודשי, בלי התחייבות</b><small>${m.camp?"כולל מבצע סוף שנה · ":""}אפשר לעזוב בכל חודש</small></button></div>`+backBtn();
+  app.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.commit=b.dataset.c;go("result")};
+}
+
+function currentPlans(){
+  if(S.special){const sp=S.special;return [{key:"special",label:sp.note.split(" – ")[0].split(". ")[0],sub:sp.note,price:sp.price,list:row().list,reg:sp.reg,special:true}]}
+  return plansFor(S.access,S.commit);
+}
+function vResult(){
+  setProg(5,5);
+  const plans=currentPlans();
+  if(S.planKey&&!plans.find(p=>p.key===S.planKey))S.planKey=null;
+  const p=plans.find(x=>x.key===S.planKey)||plans[0];
+  S.planKey=p.key;
+  if(!p){app.innerHTML=head("לא מצאנו מסלול","נציג יחזור אליך עם הצעה")+leadForm()+backBtn();return bindLead(null)}
+  const r=row();
+  const reg=p.reg??r.reg;
+  const first=(p.intro?p.intro.price:p.price);
+  const save=p.list&&p.list>p.price?(p.list-p.price)*(p.annual?12:1):0;
+  const others=plansFor(S.access,S.access==="multi"?null:(S.commit==="annual"?"monthly":"annual")); // השוואה
+  const alt=[...plans.filter(x=>x.key!==p.key),...(S.special||S.access==="multi"?[]:others)];
+  app.innerHTML=`<p class="sub" style="margin-bottom:4px">${esc(S.club)}${S.resident?" · תושב/ת":""}</p>
+   <h1>${esc(p.label)}</h1>
+   <div style="margin:10px 0"><span class="price">${fmt(p.price)}<small> / חודש</small></span>${p.list&&p.list>p.price?`<span class="was">${fmt(p.list)}</span>`:""}</div>
+   <p class="sub" style="margin:0">${esc(p.sub||"")}</p>
+   ${p.camp?`<span class="badge hot">🎉 מבצע סוף שנה</span>`:""}
+   ${save?`<span class="badge">חוסך ${fmt(save)}${p.annual?" בשנה":""} מול המחירון</span>`:""}
+   ${S.org?`<div class="note">🤝 סימנת חברות ב"${esc(S.org)}". ייתכן מחיר מוזל נוסף – נציג יאשר ויחזור אליך עם המחיר הסופי.</div>`:""}
+   ${p.intro?`<div class="note">${fmt(p.intro.price)} ב-${p.intro.months} החודשים הראשונים, ואז ${fmt(p.price)} לחודש.</div>`:""}
+   <table>
+     <tr><td>דמי הרשמה (חד-פעמי)</td><td>${reg!=null?fmt(reg):"יאושר מול נציג"}</td></tr>
+     <tr><td>חיוב חודשי</td><td>${fmt(p.price)}</td></tr>
+     <tr class="tot"><td>לתשלום היום</td><td>${fmt(first+(reg||0))}</td></tr>
+   </table>
+   ${alt.length?`<div class="alts"><h2>אפשרויות נוספות במועדון</h2><div class="opts">${alt.map(a=>`<button class="opt" data-k="${a.key}"><span class="p">${fmt(a.price)}</span><b>${esc(a.label)}</b><small>${esc(a.sub||"")}</small></button>`).join("")}</div></div>`:""}
+   <div class="alts"><h2>סגירה והצטרפות</h2>${leadForm()}</div>`+backBtn();
+  const altBox=app.querySelector(".alts .opts");
+  if(altBox)altBox.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    const k=b.dataset.k;
+    if(k==="annual"||k==="annualLoy")S.commit="annual";
+    else if(k==="monthly"||k==="combo")S.commit="monthly";
+    S.planKey=k;
+    if(S.special){S.special=null}
+    render()};
+  bindLead(p);
+}
+function leadForm(){return `<input type="text" id="nm" placeholder="שם מלא" autocomplete="name">
+ <input type="tel" id="ph" placeholder="טלפון נייד" autocomplete="tel" inputmode="tel">
+ <label class="chk"><input type="checkbox" id="cb"> אני מאשר/ת שיחזרו אליי טלפונית להשלמת ההצטרפות</label>
+ <p class="err" id="er"></p><button class="btn" id="sb">אני רוצה להצטרף</button>`}
+function bindLead(p){
+  $("#sb").onclick=async()=>{
+    const nm=$("#nm").value.trim(),ph=$("#ph").value.replace(/[\s-]/g,"");
+    if(nm.length<2)return $("#er").textContent="נא להזין שם";
+    if(!/^(\+972|0)5\d{8}$/.test(ph))return $("#er").textContent="מספר טלפון נייד לא תקין";
+    if(!$("#cb").checked)return $("#er").textContent="נא לאשר יצירת קשר";
+    const lead={name:nm,phone:ph,club:S.club,resident:!!S.resident,profile:S.profile,org:S.org||null,
+      access:S.access||null,commit:S.commit||null,plan:p&&p.key,price:p&&p.price,at:new Date().toISOString()};
+    $("#sb").disabled=true;
+    try{if(CONFIG.leadEndpoint)await fetch(CONFIG.leadEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(lead)});
+        else console.log("LEAD (no endpoint configured)",lead)}
+    catch(e){$("#er").textContent="שגיאה בשליחה, נסו שוב";$("#sb").disabled=false;return}
+    app.innerHTML=`<div class="ok"><div class="big">🎉</div><h1>תודה ${esc(nm)}!</h1><p class="sub">נציג מ-${esc(S.club)} יחזור אליך בקרוב להשלמת ההצטרפות במחיר ${p?fmt(p.price):""} לחודש.</p><button class="back" onclick="reset()">התחלה מחדש</button></div>`;
+    $("#prog").style.width="100%";
+  };
+}
+reset();
+</script>
+</body>
+</html>
